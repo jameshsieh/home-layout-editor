@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPhone 主畫面編輯器</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17202a;--muted:#6b7a89;--accent:#0a6cff;--danger:#d92d20;--warn:#b54708;--border:#d8e0e8}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--border);padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:5}
+header h1{font-size:16px;margin:0 8px 0 0}
+button{border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.danger{color:var(--danger);border-color:#f3b8b2}
+input[type=search]{padding:7px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px}
+#status{font-size:12px;color:var(--muted)}
+main{padding:14px;display:flex;gap:14px;align-items:flex-start}
+.leftcol{flex:1 1 auto;min-width:0}
+.pagesrow{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.rightcol{flex:0 0 340px;width:340px;position:sticky;top:64px;max-height:calc(100vh - 78px);overflow-y:auto}
+.rightcol .panel{width:auto;margin-bottom:14px}
+.dockstrip{position:sticky;bottom:10px;margin-top:14px;background:linear-gradient(160deg,#bcd7f0,#e8f1fa);border-radius:20px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.10);z-index:4}
+.dockstrip h2{font-size:13px;margin:0 0 8px}
+.dockstrip .grid{grid-auto-rows:64px;max-width:440px}
+@media (max-width:900px){
+  main{flex-direction:column}
+  .rightcol{position:static;width:auto;flex:none;max-height:none;overflow:visible}
+  body.folder-open .rightcol{position:fixed;left:8px;right:8px;bottom:8px;max-height:52vh;overflow-y:auto;z-index:8;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+  body.folder-open{padding-bottom:140px}
+}
+.phone{background:linear-gradient(160deg,#bcd7f0,#e8f1fa);border-radius:26px;padding:12px 10px;width:230px;flex:0 0 auto;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.phone h2{font-size:13px;text-align:center;margin:2px 0 10px}
+.badge{display:inline-block;background:#24507c;color:#fff;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:600;vertical-align:1px}
+button:disabled{opacity:.45;cursor:not-allowed}
+table.inv{border-collapse:collapse;width:100%;font-size:12px}
+table.inv th,table.inv td{border:1px solid var(--border);padding:4px 6px;text-align:left}
+details{margin-top:8px} summary{cursor:pointer;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:68px;gap:10px 4px;min-height:60px}
+.tile{text-align:center;cursor:grab;user-select:none;min-width:0;overflow:hidden;display:flex;flex-direction:column;height:100%}
+.tile.opaque .ic{flex:1 1 auto;width:100%;height:auto;min-height:46px}
+.tile .ic{width:46px;height:46px;margin:0 auto;border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;overflow:hidden;border:1px solid rgba(0,0,0,.06);position:relative}
+.tile .ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile .lb{font-size:10px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.folder .ic{background:rgba(255,255,255,.75);border:1.5px dashed var(--accent);color:var(--accent);font-size:12px}
+.tile.opaque .ic{background:#e9edf1;color:var(--muted)}
+.tile.dup .ic{outline:2px solid var(--warn)}
+.tile.hit .ic{outline:3px solid var(--accent)}
+.tile.dragging{opacity:.4}
+.tile.insert-before .ic{box-shadow:-4px 0 0 var(--accent)}
+.tile.into-folder .ic{outline:3px solid var(--accent);outline-offset:2px;background:#dceeff}
+.movehint{padding:6px 16px;font-size:12px;color:var(--muted);background:#fff;border-bottom:1px solid var(--border)}
+.tile.selected .ic{outline:3px solid var(--accent);outline-offset:2px}
+.tile img{pointer-events:none}
+.drop-hover{outline:2px dashed var(--accent);outline-offset:3px;border-radius:10px}
+.dockbar{margin-top:12px;background:rgba(255,255,255,.65);border-radius:18px;padding:8px 6px}
+.dockbar h3{font-size:11px;text-align:center;margin:0 0 6px;color:var(--muted)}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;width:300px;flex:0 0 auto}
+.panel h2{font-size:14px;margin:0 0 8px}
+.panel .hint{font-size:12px;color:var(--muted);line-height:1.6}
+#folderEditor .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:10}
+.modal .box{background:#fff;border-radius:16px;padding:18px;width:min(560px,92vw);max-height:84vh;overflow:auto}
+.modal h2{margin:0 0 10px;font-size:16px}
+.modal li{font-size:13px;margin:4px 0}
+.warn{color:var(--warn)} .err{color:var(--danger)}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+small{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>iPhone 主畫面編輯器 <small>v2.6.21</small></h1>
+  <button id="btnReload">重新讀取手機</button>
+  <button id="btnPlan">套用建議方案（草稿）</button>
+  <button id="btnPlan12">12 頁整理草稿</button>
+  <button id="btnInventory">App 清單</button>
+  <button id="btnUndo">復原一步</button>
+  <input type="search" id="search" placeholder="搜尋 App 名稱">
+  <button id="btnPreview">預覽變更</button>
+  <button id="btnApply" class="primary">套用到 iPhone</button>
+  <button id="btnBackup">立即備份</button>
+  <button id="btnRestore">還原備份</button>
+  <span id="status">載入中…</span>
+</header>
+<div class="movehint">操作：點選＝插入／移入資料夾；Shift＋點＝插到前面；Option＋點＝互換；拖曳左緣＝插入、中央＝移入。</div>
+<main id="board"></main>
+
+<div class="modal" id="modal"><div class="box">
+  <h2 id="modalTitle"></h2>
+  <div id="modalBody"></div>
+  <div class="row"><button id="modalCancel">取消</button><button id="modalOk" class="primary">確認</button></div>
+</div></div>
+
+<script>
+let model=null, original=null, history=[], uidSeq=1, openFolderUid=null;
+const $=s=>document.querySelector(s);
+
+function defaultVisible(n){
+  // A 12-page state with 3 pages on the phone means editor pages 2,3,4
+  // (indexes 1,2,3) are the visible ones; the user can adjust the marks.
+  return new Set(n===12 ? [1,2,3] : [...Array(n).keys()]);
+}
+function locationOf(it){
+  let loc='';
+  const walk=(items,where)=>items.forEach(x=>{
+    if(x._uid===it._uid) loc=where;
+    if(x.kind==='folder') x.pages.forEach((pg,pi)=>walk(pg,`${where}／資料夾「${x.name}」第${pi+1}頁`));
+  });
+  walk(model.dock,'Dock'); model.pages.forEach((p,i)=>walk(p,'第'+(i+1)+'頁')); walk(model.library||[],'暫存區');
+  return loc;
+}
+
+function addUids(m){
+  const walk=items=>items.forEach(it=>{it._uid=uidSeq++; if(it.kind==='folder') it.pages.forEach(walk);});
+  walk(m.dock); m.pages.forEach(walk); walk(m.library||[]); walk(m.offscreen||[]);
+}
+function stripUids(m){
+  const c=JSON.parse(JSON.stringify(m));
+  const walk=items=>items.forEach(it=>{delete it._uid; if(it.kind==='folder') it.pages.forEach(walk);});
+  walk(c.dock); c.pages.forEach(walk); walk(c.library||[]); walk(c.offscreen||[]); return c;
+}
+function snapshot(){ history.push(JSON.stringify(model)); if(history.length>60) history.shift(); }
+function containers(){
+  const list=[{key:'dock',label:'Dock',items:model.dock}];
+  model.pages.forEach((p,i)=>list.push({key:'page:'+i,label:'第 '+(i+1)+' 頁',items:p}));
+  list.push({key:'library',label:'暫存區',items:model.library});
+  return list;
+}
+function findItem(uid){
+  let found=null;
+  const walk=(items,parent)=>{items.forEach((it,i)=>{ if(it._uid===uid) found={item:it,parent:items,index:i};
+    if(it.kind==='folder') it.pages.forEach(pg=>walk(pg,pg)); });};
+  walk(model.dock); model.pages.forEach(p=>walk(p)); walk(model.library); walk(model.offscreen||[]);
+  return found;
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function iconHTML(it){
+  if(it.kind==='folder') return `<div class="ic">資料夾</div>`;
+  if(it.kind==='opaque') return `<div class="ic">小工具</div>`;
+  const letter=(it.name||'?').slice(0,1);
+  return `<div class="ic">${esc(letter)}<img src="/api/icon/${encodeURIComponent(it.id)}" onerror="this.remove()" alt=""></div>`;
+}
+function tileHTML(it){
+  const dup = it.kind!=='folder' && countId(it.id)>1;
+  const loc = locationOf(it);
+  let detail = '';
+  let spanStyle = '';
+  if(it.kind==='opaque'){
+    // Render widgets at their real footprint (small 2x2, medium 4x2,
+    // large 4x4) so the editor matches the phone's packing.
+    const gs = (it.raw && it.raw.gridSize) || 'small';
+    const spans = {small:[2,2], medium:[4,2], large:[4,4], extraLarge:[4,4]};
+    const [w,h] = spans[gs] || [2,2];
+    spanStyle = ` style="grid-column:span ${w};grid-row:span ${h}"`;
+    detail = `（佔 ${w}×${h} 格）`;
+    if(it.raw && Array.isArray(it.raw.elements) && it.raw.elements.length){
+      detail += '（含：' + it.raw.elements.map(e=>e.widgetIdentifier||e.containerBundleIdentifier||'小工具').join('、') + '）';
+    }
+  }
+  return `<div class="tile ${it.kind} ${dup?'dup':''} ${it._uid===selectedUid?'selected':''}" draggable="true" data-uid="${it._uid}" data-name="${esc(it.name||'')}"${spanStyle} title="${esc(it.name||'')}${esc(detail)}${loc?'（'+esc(loc)+'）':''}${dup?'（重複）':''}">
+    ${iconHTML(it)}<div class="lb">${esc(it.name||it.id||'')}</div></div>`;
+}
+function countId(id){
+  let n=0; const walk=items=>items.forEach(it=>{ if(it.id===id) n++; if(it.kind==='folder') it.pages.forEach(walk);});
+  walk(model.dock); model.pages.forEach(walk); return n;
+}
+function render(){
+  const board=$('#board'); board.innerHTML='';
+  // Two-column layout: left = pages + Dock strip (bottom-left, sticky),
+  // right = folder editor column (sticky, always visible without
+  // horizontal scrolling). On narrow windows the right column becomes a
+  // fixed bottom sheet via CSS.
+  const leftCol=document.createElement('div'); leftCol.className='leftcol';
+  const pagesRow=document.createElement('div'); pagesRow.className='pagesrow';
+  const dockStrip=document.createElement('div'); dockStrip.className='dockstrip';
+  leftCol.appendChild(pagesRow); leftCol.appendChild(dockStrip);
+  const rightCol=document.createElement('div'); rightCol.className='rightcol';
+  const folderPanel=document.createElement('div'); folderPanel.className='panel';
+  folderPanel.innerHTML='<div id="folderEditor"></div>';
+  rightCol.appendChild(folderPanel);
+  board.appendChild(leftCol); board.appendChild(rightCol);
+  containers().forEach(c=>{
+    if(c.key==='library'){
+      const panel=document.createElement('div'); panel.className='panel';
+      panel.innerHTML=`<h2>${c.label}</h2><div class="grid" data-container="library">${c.items.map(tileHTML).join('')}</div>
+        ${selectedUid?`<div style="text-align:center;margin-top:8px"><button data-movehere="library" class="primary">移到暫存區</button></div>`:''}
+        <p class="hint">暫存區的 App 套用時會放到最後一頁。iOS 無法用寫入把圖示移進 App 資料庫（漏掉的 App 會被放回新的一頁）；要移出主畫面，請在手機上長按圖示選「從主畫面移除」。重複圖示不用拖來這裡，套用時會自動只保留一個。</p>`;
+      pagesRow.appendChild(panel); return;
+    }
+    if(c.key==='dock'){
+      dockStrip.innerHTML=`<h2>Dock（最多 4 個）</h2><div class="grid" data-container="dock">${c.items.map(tileHTML).join('')}</div>
+        ${selectedUid?`<div style="text-align:center;margin-top:8px"><button data-movehere="dock" class="primary">移到 Dock</button></div>`:''}`;
+      return;
+    }
+    const phone=document.createElement('div'); phone.className='phone';
+    {
+      const i=+c.key.split(':')[1];
+      const widgets=c.items.filter(it=>it.kind==='opaque');
+      const isSleepPage=widgets.some(it=>/睡眠|sleep/i.test(it.name||''));
+      const badge=isSleepPage?' <span class="badge">🌙 睡眠專注頁（原位保護）</span>'
+        :(widgets.length?' <span class="badge">含小工具（原位保護）</span>':'');
+      const delBtn=widgets.length
+        ?`<button disabled title="此頁有小工具：編輯器無法重建小工具，刪頁或移位會讓專注頁被 iOS 複製或刪除。要調整請在手機上操作，再重新讀取。">刪除此頁</button>`
+        :`<button data-delpage="${i}">刪除此頁</button>`;
+      phone.innerHTML=`<h2>${c.label}${badge}</h2>
+        <div class="grid" data-container="${c.key}">${c.items.map(tileHTML).join('')}</div>
+        <div style="text-align:center;margin-top:8px">${selectedUid?`<button data-movehere="${c.key}" class="primary">移到這頁</button> `:''}<button data-pack="${i}">整理此頁（20 格）</button> ${delBtn}</div>`;
+    }
+    pagesRow.appendChild(phone);
+  });
+  if(model.offscreen && model.offscreen.length){
+    const panel=document.createElement('div'); panel.className='panel';
+    panel.innerHTML=`<h2>不在主畫面上的 App（${model.offscreen.length} 個）</h2><div class="grid" data-container="offscreen">${model.offscreen.map(tileHTML).join('')}</div>
+      <p class="hint">這些 App 已安裝但不在主畫面上（只在 App 資料庫）。寫入版面時 iOS 會把沒寫到的 App 自動補到主畫面各頁，所以套用時它們會被收進 Dock 的「少少用」資料夾，不會散到各頁。想放到某頁的，點選後按該頁的「移到這頁」即可。</p>`;
+    pagesRow.appendChild(panel);
+  }
+  const add=document.createElement('div'); add.className='panel';
+  add.innerHTML=`<h2>操作說明</h2><p class="hint">
+    • 點一下 App 選取（藍框），再點目標頁下方的「移到這頁」按鈕 → 移動（拖曳也可以）<br>
+    • 按住 Alt 把 App 拖到另一個 App 上 → 建立資料夾<br>
+    • 點資料夾 → 右側欄開啟資料夾編輯（改名、拖出、加頁）；把 App 拖到右側欄的資料夾格子也能移入<br>
+    • 橘框 = 重複圖示（套用時自動只保留一個）<br>
+    • 每頁最多 20 格（前 5 排），最下排留給桌布下方帶，套用後自動露出；小工具以實際佔格排版、原樣保留<br>
+    • 小工具只能在原頁內調整順序（🌙 睡眠專注頁與含小工具的頁有原位保護，刪頁與跨頁移動會被擋下）；要改小工具位置請在手機上操作後重新讀取<br>
+    • 每個 App 都要放在某個位置，漏掉的套用會被擋下<br>
+    • 「12 頁整理草稿」會把多餘頁面的 App 收進分類資料夾<br>
+    • 「App 清單」看每頁盤點、重複圖示與分類估計，可下載 CSV<br>
+    • 不在主畫面上的 App 套用時會收進「少少用」，不會被 iOS 散到各頁<br>
+    • 套用前會自動備份目前版面，寫入後驗證；有 App 遺失會自動還原</p>
+    <button id="btnAddPage">新增一頁</button>`;
+  rightCol.appendChild(add);
+
+  document.querySelectorAll('[data-movehere]').forEach(b=>b.onclick=()=>{
+    if(selectedUid) doMove(selectedUid, b.dataset.movehere, null, false);
+  });
+  $('#btnAddPage').onclick=()=>{snapshot(); model.pages.push([]); render();};
+  document.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>packPage(+b.dataset.pack));
+  document.querySelectorAll('[data-delpage]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.delpage;
+    if(model.pages.slice(i+1).some(p=>p.some(it=>it.kind==='opaque'))
+       && !confirm('刪除此頁會讓後面的小工具頁往前移位，套用時會被小工具保護擋下（專注頁移位會被 iOS 複製）。確定仍要刪除？（建議改在手機上調整頁面後重新讀取）')) return;
+    if(model.pages[i].length && !confirm('此頁還有 App，刪除頁面會把它們移到暫存區（套用後放到最後一頁），確定？')) return;
+    snapshot(); model.library.push(...model.pages[i]); model.pages.splice(i,1);
+  if(model.focus_pages) model.focus_pages=model.focus_pages.filter(x=>x!==i).map(x=>x>i?x-1:x);
+  render();
+  });
+  renderFolderEditor();
+  bindDnD(); bindClicks();
+  applySearch();
+}
+/* ---- 每頁 20 格排版：圖示排滿前 5 排，最下排留給桌布 ---- */
+function cellSpan(it){
+  if(it.kind==='opaque'){ const gs=(it.raw||{}).gridSize;
+    if(gs==='medium') return [4,2]; if(gs==='large'||gs==='extraLarge') return [4,4]; return [2,2]; }
+  return [1,1];
+}
+function layoutPage(items){
+  const grid=Array.from({length:6},()=>Array(4).fill(null));
+  const place=it=>{ const [w,h]=cellSpan(it);
+    for(let r=0;r+h<=6;r++)for(let c=0;c+w<=4;c++){
+      let ok=true;
+      for(let dr=0;dr<h&&ok;dr++)for(let dc=0;dc<w;dc++) if(grid[r+dr][c+dc]) ok=false;
+      if(!ok) continue;
+      for(let dr=0;dr<h;dr++)for(let dc=0;dc<w;dc++) grid[r+dr][c+dc]=(dr===0&&dc===0)?it:'covered';
+      return true; }
+    return false; };
+  const overflow=[]; let used=0;
+  const ordered=[...items.filter(it=>it.kind==='opaque'),...items.filter(it=>it.kind!=='opaque')];
+  ordered.forEach(it=>{ const [w,h]=cellSpan(it);
+    if(used+w*h>20){ overflow.push(it); return; }
+    if(place(it)) used+=w*h; else overflow.push(it); });
+  const out=[];
+  for(let r=0;r<6;r++)for(let c=0;c<4;c++){ const cell=grid[r][c];
+    if(cell&&cell!=='covered') out.push(cell); }
+  return {items:out,overflow};
+}
+function packPage(i){
+  snapshot();
+  const {items,overflow}=layoutPage(model.pages[i]);
+  model.pages[i]=items;
+  if(overflow.length){ if(!model.pages[i+1]) model.pages.push([]); model.pages[i+1]=[...overflow,...model.pages[i+1]]; }
+  $('#status').textContent='已整理此頁：最多 20 格（前 5 排），最下排留給桌布'+(overflow.length?`，${overflow.length} 個 App 移到下一頁`:'');
+  selectedUid=null; addUids(model); render();
+}
+function renderFolderEditor(){
+  const el=$('#folderEditor'); if(!el) return;
+  const f=openFolderUid?findItem(openFolderUid):null;
+  document.body.classList.toggle('folder-open', !!(f && f.item.kind==='folder'));
+  if(!f || f.item.kind!=='folder'){
+    el.innerHTML=`<h2>資料夾編輯</h2><p class="hint">點左邊任何一個資料夾，這裡會開啟它的編輯區（改名、拖出 App、加頁、解散）。開啟後把 App 拖到這裡的格子，也能移入資料夾。</p>`;
+    return;
+  }
+  const folder=f.item;
+  el.innerHTML=`<h2>資料夾編輯</h2>
+    <label style="font-size:12px">名稱 <input id="folderName" value="${esc(folder.name)}" style="width:150px"></label>
+    ${folder.pages.map((pg,i)=>`<div style="font-size:11px;color:#6b7a89;margin:8px 0 4px">資料夾第 ${i+1} 頁</div>
+      <div class="grid" data-container="folder:${folder._uid}:${i}">${pg.map(tileHTML).join('')}</div>`).join('')}
+    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+      <button id="fAddPage">加一頁</button><button id="fDissolve">解散資料夾</button><button id="fClose">關閉</button></div>`;
+  $('#folderName').onchange=e=>{snapshot(); folder.name=e.target.value.trim()||folder.name; render();};
+  $('#fAddPage').onclick=()=>{snapshot(); folder.pages.push([]); render();};
+  $('#fDissolve').onclick=()=>{snapshot(); const loc=findItem(folder._uid);
+    const apps=folder.pages.flat(); loc.parent.splice(loc.index,1,...apps); openFolderUid=null; render();};
+  $('#fClose').onclick=()=>{openFolderUid=null; render();};
+  const rc=document.querySelector('.rightcol'); if(rc) rc.scrollTop=0;
+  bindDnD(); bindClicks();
+}
+function containerItems(key){
+  if(key==='dock') return model.dock;
+  if(key==='library') return model.library;
+  if(key==='offscreen') return model.offscreen;
+  if(key.startsWith('page:')) return model.pages[+key.split(':')[1]];
+  if(key.startsWith('folder:')){ const [,uid,pi]=key.split(':'); const f=findItem(+uid); return f.item.pages[+pi]; }
+}
+let selectedUid=null;
+function doMove(uid, destKey, targetTileUid, altKey, mode){
+  const src=findItem(uid); if(!src) return;
+  // Widgets stay on their original page: the editor cannot recreate a
+  // widget, and a Focus page moved/omitted is duplicated/deleted by iOS
+  // (device-verified). Same-page reordering is fine.
+  if(src.item.kind==='opaque'){
+    const tgt=targetTileUid?findItem(targetTileUid):null;
+    const samePage=tgt? tgt.parent===src.parent
+                       : containerItems(destKey)===src.parent;
+    if(!samePage || altKey || (tgt && tgt.item.kind==='folder' && mode!=='insert')){
+      selectedUid=null; render();
+      $('#status').textContent=`小工具「${src.item.name||''}」只能在原頁內調整順序，不能移到別頁或資料夾（編輯器無法重建小工具，專注頁移位會被 iOS 複製）。要在手機上調整小工具位置，再按「重新讀取手機」。`;
+      return;
+    }
+  }
+  if(mode==='swap' && targetTileUid){
+    const tgt=findItem(targetTileUid);
+    if(tgt && tgt.item.kind==='opaque' && tgt.parent!==src.parent){
+      selectedUid=null; render();
+      $('#status').textContent='不能與別頁的小工具互換位置：小工具只能在原頁內調整順序。';
+      return;
+    }
+  }
+  // Option+click: swap positions with the target tile (folder targets swap
+  // too, they are not entered). Other tiles do not move.
+  if(mode==='swap' && targetTileUid && targetTileUid!==uid){
+    const tgt=findItem(targetTileUid); if(!tgt) return;
+    snapshot();
+    src.parent[src.index]=tgt.item;
+    tgt.parent[tgt.index]=src.item;
+    selectedUid=null; render();
+    $('#status').textContent=`已互換「${src.item.name||src.item.id||''}」與「${tgt.item.name||tgt.item.id||''}」的位置，按「預覽變更」確認後再套用。`;
+    return;
+  }
+  snapshot();
+  const [moved]=src.parent.splice(src.index,1);
+  if(altKey && targetTileUid && moved.kind!=='folder'){
+    const tgt=findItem(targetTileUid);
+    if(tgt && tgt.item.kind!=='folder'){
+      const name=prompt('新資料夾名稱：','新資料夾')||'新資料夾';
+      const folder={kind:'folder',name,_uid:uidSeq++,pages:[[tgt.item,moved]]};
+      tgt.parent.splice(tgt.index,1,folder); selectedUid=null; render(); return;
+    }
+  }
+  const dest=containerItems(destKey);
+  if(targetTileUid){
+    const tgt=findItem(targetTileUid);
+    // mode 'insert' (Shift+click, or drag released on a tile's left third)
+    // always lands before the target tile, even when it is a folder.
+    if(tgt && tgt.item.kind==='folder' && mode!=='insert'){
+      if(moved.kind==='folder'){
+        src.parent.splice(src.index,0,moved); selectedUid=null; render();
+        $('#status').textContent='資料夾不能放進資料夾，已取消移動。'; return;
+      }
+      const fp=tgt.item.pages.find(pg=>pg.length<9);
+      if(fp) fp.push(moved); else tgt.item.pages.push([moved]);
+      selectedUid=null; render();
+      $('#status').textContent=`已把「${moved.name||moved.id||''}」移入資料夾「${tgt.item.name}」，按「預覽變更」確認後再套用。`; return;
+    }
+    if(tgt && tgt.parent===dest){ dest.splice(tgt.index,0,moved); }
+    else dest.push(moved);
+  } else dest.push(moved);
+  selectedUid=null; render();
+  $('#status').textContent=`已移動「${moved.name||moved.id||''}」，按「預覽變更」確認後再套用。`;
+}
+function dropModeFor(tile, clientX){
+  // Drag release zone: left third of a tile inserts before it; the center
+  // or right of a folder moves into it. App tiles always insert.
+  if(!tile) return null;
+  if(!tile.classList.contains('folder')) return 'insert';
+  const r=tile.getBoundingClientRect();
+  const ratio=r.width? (clientX-r.left)/r.width : 0.5;
+  return ratio<1/3 ? 'insert' : 'into';
+}
+function bindClicks(){
+  document.querySelectorAll('.tile').forEach(t=>{
+    t.onclick=e=>{
+      const uid=+t.dataset.uid;
+      const zone=t.closest('[data-container]');
+      if(selectedUid && !findItem(selectedUid)) selectedUid=null;
+      if(selectedUid && selectedUid!==uid){
+        const mode=e.altKey?'swap':(e.shiftKey?'insert':undefined);
+        doMove(selectedUid, zone?zone.dataset.container:'library', uid, false, mode);
+        return;
+      }
+      if(t.classList.contains('folder')){ openFolderUid=uid; selectedUid=null; render(); return; }
+      selectedUid = (selectedUid===uid)? null : uid;
+      render();
+      if(selectedUid){
+        const it=findItem(uid);
+        $('#status').textContent=`已選取「${it?it.item.name:''}」：點圖示＝插入其前（點資料夾＝移入），Shift＋點＝插到前面，Option＋點＝互換，再點一次取消。`;
+      }
+    };
+  });
+  document.querySelectorAll('[data-container]').forEach(zone=>{
+    zone.onclick=e=>{
+      if(!selectedUid) return;
+      if(e.target.closest('.tile')) return;
+      doMove(selectedUid, zone.dataset.container, null, false);
+    };
+  });
+}
+function bindDnD(){
+  document.querySelectorAll('.tile').forEach(t=>{
+    t.ondragstart=e=>{ e.dataTransfer.setData('text/plain', t.dataset.uid); t.classList.add('dragging'); };
+    t.ondragend=()=>t.classList.remove('dragging');
+  });
+  document.querySelectorAll('[data-container]').forEach(zone=>{
+    zone.ondragover=e=>{
+      e.preventDefault(); zone.classList.add('drop-hover');
+      const targetTile=e.target.closest('.tile');
+      document.querySelectorAll('.tile.insert-before,.tile.into-folder')
+        .forEach(t=>t.classList.remove('insert-before','into-folder'));
+      if(targetTile){
+        const mode=dropModeFor(targetTile, e.clientX);
+        targetTile.classList.add(mode==='into'?'into-folder':'insert-before');
+      }
+    };
+    zone.ondragleave=()=>{
+      zone.classList.remove('drop-hover');
+      zone.querySelectorAll('.tile.insert-before,.tile.into-folder')
+        .forEach(t=>t.classList.remove('insert-before','into-folder'));
+    };
+    zone.ondrop=e=>{
+      e.preventDefault(); zone.classList.remove('drop-hover');
+      document.querySelectorAll('.tile.insert-before,.tile.into-folder')
+        .forEach(t=>t.classList.remove('insert-before','into-folder'));
+      const uid=+e.dataTransfer.getData('text/plain'); if(!uid) return;
+      const targetTile=e.target.closest('.tile');
+      const mode=targetTile? dropModeFor(targetTile, e.clientX) : undefined;
+      doMove(uid, zone.dataset.container, targetTile?+targetTile.dataset.uid:null, e.altKey, mode);
+    };
+  });
+}
+function applySearch(){
+  const q=$('#search').value.trim();
+  let hits=0; const places=[];
+  document.querySelectorAll('.tile').forEach(t=>{
+    const hit=!!q && (t.dataset.name||'').includes(q);
+    t.classList.toggle('hit', hit);
+    if(hit){ hits++; const m=(t.title||'').match(/（([^）]*)）/); if(m) places.push(m[1]); }
+  });
+  if(q) $('#status').textContent=hits?`找到 ${hits} 個：${places.slice(0,4).join('、')}${places.length>4?'…':''}`:'找不到符合的 App';
+}
+$('#search').addEventListener('input', applySearch);
+
+async function load(){
+  $('#status').textContent='讀取中…';
+  const r=await fetch('/api/state'); const data=await r.json();
+  if(data.error){ $('#status').textContent='讀取失敗：'+data.error; return; }
+  model=data.model; model.offscreen=data.offscreen||[]; selectedUid=null; openFolderUid=null; addUids(model); original=JSON.parse(JSON.stringify(model)); history=[];
+  $('#status').textContent=`已讀取：${data.summary.pages} 頁、${data.summary.apps} 個 App（${data.summary.icons} 個圖示）、${data.summary.folders} 個資料夾`+(data.summary.duplicates?`、${data.summary.duplicates} 個 App 有重複圖示`:'')
+    ;
+  render();
+}
+function showModal(title, bodyHTML, onOk){
+  $('#modalTitle').textContent=title; $('#modalBody').innerHTML=bodyHTML;
+  $('#modal').style.display='flex';
+  $('#modalCancel').onclick=()=>$('#modal').style.display='none';
+  $('#modalOk').onclick=async()=>{ $('#modal').style.display='none'; if(onOk) await onOk(); };
+}
+async function preview(){
+  try{
+    const r=await fetch('/api/preview',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:stripUids(model)})});
+    return await r.json();
+  }catch(e){
+    return {error:'連不上編輯器 server（可能已停止）。請確認終端機的 server 還在跑，再按一次預覽。',
+      problems:[],preexisting:[],warnings:[],notes:[],changes:[],groups:[]};
+  }
+}
+function previewHTML(p){
+  p=p||{};
+  const problems=p.problems||[], preexisting=p.preexisting||[],
+    warnings=p.warnings||[], notes=p.notes||[], changes=p.changes||[], groups=p.groups||[];
+  let h='';
+  if(p.error) h+=`<p class="err"><b>${esc(p.error)}</b></p><p><small>詳細原因已寫進工具資料夾的 server.log，助理可以直接讀。</small></p>`;
+  if(problems.length) h+=`<p class="err"><b>問題（需修正才能套用）</b></p><ul>${problems.map(x=>`<li class="err">${esc(x)}</li>`).join('')}</ul>`;
+  if(preexisting.length) h+=`<p class="warn"><b>手機原本版面就有的問題（不影響這次套用）</b></p><ul>${preexisting.map(x=>`<li class="warn">${esc(x)}</li>`).join('')}</ul>`;
+  if(warnings.length) h+=`<p class="warn"><b>提醒</b></p><ul>${warnings.map(x=>`<li class="warn">${esc(x)}</li>`).join('')}</ul>`;
+  if(notes.length) h+=`<p><b>套用時會自動處理</b></p><ul>${notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  if(groups.length){
+    h+=`<p><b>移動分組（共 ${groups.reduce((s,g)=>s+g.count,0)} 項移動）</b></p><ul>${
+      groups.map(g=>`<li>${esc(g.from)} → ${esc(g.to)}：${g.count} 項</li>`).join('')}</ul>`;
+  }
+  h+=`<p><b>變更（${changes.length} 項）</b></p>`+(changes.length
+    ?(changes.length>40?`<details><summary>展開全部 ${changes.length} 項</summary><ul>${changes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`
+      :`<ul>${changes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`)
+    :'<p>沒有變更。</p>');
+  return h;
+}
+$('#btnPreview').onclick=async()=>{ const p=await preview(); showModal('變更預覽', previewHTML(p), null); };
+$('#btnApply').onclick=async()=>{
+  const p=await preview();
+  if(p.error||(p.problems&&p.problems.length)){ showModal('無法套用', previewHTML(p), null); return; }
+  showModal('確認套用到 iPhone？', previewHTML(p)+'<p><small>套用前會自動備份目前版面。寫入後會重新讀取驗證。</small></p>', async()=>{
+    $('#status').textContent='套用中…';
+    const r=await fetch('/api/apply',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:stripUids(model)})});
+    const data=await r.json();
+    if(data.error){ $('#status').textContent='套用失敗：'+data.error; return; }
+    $('#status').textContent='套用完成，備份：'+data.backup;
+    let h=`<p><b>已套用。</b>備份名稱：${esc(data.backup)}</p>`;
+    if(data.notes&&data.notes.length) h+=`<p><b>自動處理</b></p><ul>${data.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+    h+=`<p><b>實際變更（${data.changes.length} 項）</b></p><ul>${data.changes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+    if(data.verify_diff.length) h+=`<p class="warn"><b>與預期不同（${data.verify_diff.length} 項）</b></p><ul>${data.verify_diff.map(x=>`<li class="warn">${esc(x)}</li>`).join('')}</ul>`;
+    else h+='<p>驗證通過：手機版面與編輯內容一致。</p>';
+    if(model.pages.some(p=>p.some(it=>it.kind==='opaque' && /睡眠|sleep/i.test(it.name||''))))
+      h+='<p class="warn"><b>睡眠頁複查（套用後在 iPhone 做）：</b>平常滑動應滑不到睡眠頁；開啟睡眠專注時睡眠頁應出現。若睡眠頁變成平常可見：長按主畫面 → 點下方頁面圓點 → 取消睡眠頁勾選；若睡眠專注時沒出現：設定 → 專注模式 → 睡眠 → 自訂畫面 → 主畫面重新勾選睡眠頁。編輯器寫入保留頁面內容，但隱藏狀態與專注選頁可能被 iOS 重設。</p>';
+    showModal('套用結果', h, load);
+  });
+};
+$('#btnBackup').onclick=()=>{
+  const d=new Date(), pad=n=>String(n).padStart(2,'0');
+  const def=`手動備份-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+  showModal('立即備份',
+    `<p>備份名稱（可修改；留空用預設名稱）：</p>
+     <p><input id="backupName" type="text" maxlength="48" value="${esc(def)}" style="width:100%;padding:8px;font-size:15px"></p>
+     <p><small>名稱只會用在備份檔名，特殊字元會自動調整；重複名稱會自動加序號，不會覆寫舊備份。</small></p>`,
+    async()=>{
+      const name=$('#backupName').value.trim();
+      $('#status').textContent='備份中…';
+      const r=await fetch('/api/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+      const d2=await r.json();
+      if(d2.error){ $('#status').textContent='備份失敗：'+d2.error; showModal('立即備份','<p class="warn">備份失敗：'+esc(d2.error)+'</p>',null); return; }
+      $('#status').textContent='備份完成：'+d2.backup;
+      const s=d2.summary||{};
+      showModal('立即備份',`<p><b>備份完成。</b>名稱：${esc(d2.backup)}</p>${d2.name_note?`<p>${esc(d2.name_note)}</p>`:''}<p>內容：${s.pages??'?'} 頁、${s.apps??'?'} 個 App、${s.icons??'?'} 個圖示、${s.folders??'?'} 個資料夾、重複圖示 ${s.duplicates??'?'} 個。</p><p><small>這份備份只讀取手機目前版面，沒有改動手機。之後按「還原備份」選它即可回到這個狀態。</small></p>`,null);
+    });
+  setTimeout(()=>{ const i=$('#backupName'); if(i){ i.focus(); i.select(); } },50);
+};
+$('#btnRestore').onclick=async()=>{
+  const r=await fetch('/api/backups'); const data=await r.json();
+  if(!data.backups.length){ showModal('還原備份','<p>目前沒有備份。按「立即備份」可先備份目前版面，套用版面前也會自動建立備份。</p>',null); return; }
+  const h='<ul>'+data.backups.map(b=>`<li><button data-restore="${b}">還原 ${b}</button></li>`).join('')+'</ul>';
+  showModal('還原備份', h, null);
+  document.querySelectorAll('[data-restore]').forEach(btn=>btn.onclick=async()=>{
+    if(!confirm('確定還原到這份備份？目前版面會被覆蓋。')) return;
+    $('#modal').style.display='none'; $('#status').textContent='還原中…';
+    const rr=await fetch('/api/restore',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({backup:btn.dataset.restore})});
+    const d=await rr.json();
+    $('#status').textContent=d.error?('還原失敗：'+d.error):('還原完成'+(d.widget_warnings&&d.widget_warnings.length?('；小工具頁位警告：'+d.widget_warnings.join('；')):''));
+    if(!d.error) load();
+  });
+};
+$('#btnReload').onclick=load;
+$('#btnUndo').onclick=()=>{ const prev=history.pop(); if(prev){ model=JSON.parse(prev); render(); } };
+
+/* ---- 建議方案（依名稱對應，找不到的留在原頁尾端） ---- */
+function applyPlan(){
+  snapshot();
+  const PAGE_MAX=24, FOLDER_MAX=9;
+  const chunks=(arr,n)=>{ const out=[]; for(let i=0;i<arr.length;i+=n) out.push(arr.slice(i,i+n)); return out.length?out:[[]]; };
+  const appsByName={}, foldersByName={}, opaques=[];
+  const collect=items=>items.forEach(it=>{
+    if(it.kind==='folder'){ foldersByName[it.name]=it; it.pages.forEach(collect); }
+    else if(it.kind==='opaque') opaques.push(it);
+    else if(!(it.name in appsByName)) appsByName[it.name]=it;
+  });
+  collect(model.dock); model.pages.forEach(collect); collect(model.library);
+  const find=name=>{ if(appsByName[name]) return appsByName[name];
+    const k=Object.keys(appsByName).find(n=>n.startsWith(name)); return k?appsByName[k]:null; };
+  // Track placement by bundle id: duplicate icons of one app are placed once.
+  const placedIds=new Set(), usedUids=new Set();
+  const take=name=>{ const a=find(name); if(a&&!placedIds.has(a.id)){placedIds.add(a.id); usedUids.add(a._uid); return a;} return null; };
+  const takeFolder=name=>{ const f=foldersByName[name]; if(f&&!usedUids.has(f._uid)){usedUids.add(f._uid);
+    f.pages.flat().forEach(a=>{ if(a.id) placedIds.add(a.id); usedUids.add(a._uid); }); return f;} return null; };
+  const seq=names=>names.map(take).filter(Boolean);
+
+  const dock=[take('電話'),take('LINE'),take('微信')].filter(Boolean);
+  let dockFolder=model.dock.find(it=>it.kind==='folder');
+  if(dockFolder){ usedUids.add(dockFolder._uid);
+    dockFolder.pages.flat().forEach(a=>{ if(a.id) placedIds.add(a.id); usedUids.add(a._uid); });
+    dock.push(dockFolder); }
+
+  const page1=[...opaques, ...seq(['訊息','Gmail','行事曆','TickTick','Google Maps','LINEPay','記錄血壓','VOLVO',
+    '生財日記','新增日記','Muse','Claude','Obsidian','備忘錄','設定','App Store','1Password','照片'])];
+
+  const aiApps=seq(['Claude Duet','Gemini','Grok Bot']);
+  const aiFolder=aiApps.length?{kind:'folder',name:'AI',_uid:uidSeq++,pages:chunks(aiApps,FOLDER_MAX)}:null;
+  const musicA=takeFolder('娛樂/音樂'), musicB=takeFolder('音樂');
+  let musicFolder=null;
+  if(musicA||musicB){ const apps=[...(musicA?musicA.pages.flat():[]),...(musicB?musicB.pages.flat():[])]
+      .filter(a=>a.kind!=='folder');
+    musicFolder={kind:'folder',name:'音樂娛樂',_uid:uidSeq++,pages:chunks(apps,FOLDER_MAX),
+      raw:(musicA||musicB).raw}; }
+  const page2=[aiFolder, ...seq(['Developer','Data Jar','Tailscale']), takeFolder('Hosting'),
+    ...seq(['Backblaze']), take('Sandbox'), takeFolder('認證'),
+    ...seq(['幣安','Nexo','Moneybook']), takeFolder('財經'),
+    ...seq(['揮記','球道筆記','HamiBook','Readify AI','臺北市立圖']),
+    musicFolder, ...seq(['Chat','時鐘','Chrome','Safari']), takeFolder('Google')].filter(Boolean);
+
+  const page3=[takeFolder('網路購物'),takeFolder('交通/旅遊'),takeFolder('外賣'),takeFolder('健康'),
+    takeFolder('天氣/農曆'),takeFolder('電信公司'),takeFolder('附加工具'),takeFolder('Apple'),
+    takeFolder('家电/書籍'),takeFolder('百度 QQ'),
+    ...seq(['Costco 好市多','Suica','EZ Way'])].filter(Boolean);
+
+  // Rarely used apps go to the user's "trash" folder in the Dock: a write
+  // cannot move icons into the App Library (iOS puts omitted apps back).
+  const stow=[take('Edge')];
+  const googleApp=Object.values(appsByName).find(a=>a.name==='Google'&&!placedIds.has(a.id));
+  if(googleApp){ placedIds.add(googleApp.id); usedUids.add(googleApp._uid); stow.push(googleApp); }
+  const stowApps=stow.filter(Boolean);
+  if(stowApps.length){
+    if(!dockFolder){ dockFolder={kind:'folder',name:'待整理',_uid:uidSeq++,pages:[[]]}; dock.push(dockFolder); }
+    const flat=[...dockFolder.pages.flat(), ...stowApps];
+    dockFolder.pages=chunks(flat,FOLDER_MAX);
+  }
+
+  const leftovers=[];
+  const collectLeft=items=>items.forEach(it=>{
+    if(it.kind==='folder'){ if(!usedUids.has(it._uid)) leftovers.push(it); }
+    else if(it.kind!=='opaque' && it.id && !placedIds.has(it.id)){ placedIds.add(it.id); leftovers.push(it); }
+  });
+  collectLeft(model.dock); model.pages.forEach(collectLeft); collectLeft(model.library);
+  const pages=[page1,page2,page3];
+  for(const it of leftovers){
+    // Leftovers go to page 2/3 first; page 1 stays "每天" only.
+    let target=[page2,page3].find(p=>p.length<PAGE_MAX)
+      || pages.slice(3).find(p=>p.length<PAGE_MAX);
+    if(!target){ target=[]; pages.push(target); }
+    target.push(it);
+  }
+
+  model={dock, pages, library:[]};
+  openFolderUid=null; render();
+  $('#status').textContent='已套用建議方案草稿：重複圖示只留一個、Edge 與 Google App 放進 Dock 的待整理資料夾。請檢查後按「預覽變更」再套用。';
+}
+$('#btnPlan').onclick=applyPlan;
+
+/* ---- 12 頁整理草稿（伺服器端產生，含隱藏頁收納） ---- */
+$('#btnPlan12').onclick=async()=>{
+  const r=await fetch('/api/plan12',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({visible_pages:[...defaultVisible(model.pages.length)].sort((a,b)=>a-b)})});
+  const data=await r.json();
+  if(data.error){ $('#status').textContent='產生草稿失敗：'+data.error; return; }
+  const rep=data.report;
+  let h=`<p>目前 ${rep.pages_before} 頁（可見頁：第 ${rep.visible_pages.join('、')} 頁；隱藏頁：第 ${rep.hidden_pages.join('、')||'無'} 頁），
+    草稿收斂為 <b>${rep.pages_after} 頁</b>：第 1 頁「每天」、第 2 頁「工作與興趣」、其餘是資料夾牆。</p>`;
+  h+=`<p>App 數量：${rep.apps_before} → ${rep.apps_after}`+
+    (rep.missing.length?`，<span class="err">遺失 ${rep.missing.length} 個</span>`:'，沒有遺失')+
+    (rep.invented.length?`，<span class="err">多出 ${rep.invented.length} 個</span>`:'')+'</p>';
+  const cats=Object.entries(rep.category_folders);
+  if(cats.length) h+=`<p><b>隱藏頁與未分類 App 收進的分類資料夾</b></p><ul>${cats.map(([k,v])=>`<li>${esc(k)}：${v} 個</li>`).join('')}</ul>`;
+  if(rep.hidden_widgets_moved) h+=`<p>隱藏頁上的 ${rep.hidden_widgets_moved} 個小工具移到資料夾牆第一頁（小工具不能進資料夾）。</p>`;
+  if(rep.widget_placements && rep.widget_placements.length) h+=`<p><b>小工具位置</b></p><ul>${rep.widget_placements.map(w=>`<li>${esc(w.name)} → 第 ${w.page} 頁</li>`).join('')}</ul>`;
+  if(rep.focus_pages && rep.focus_pages.length) h+=`<p><b>專注模式頁</b>：原第 ${rep.focus_pages.join('、')} 頁已原樣保留在原來的位置（真機實測：移位會被複製、省略會被刪除）。</p>`;
+  h+=`<ul>${rep.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  if(data.problems.length) h+=`<p class="err"><b>草稿有問題</b></p><ul>${data.problems.map(x=>`<li class="err">${esc(x)}</li>`).join('')}</ul>`;
+  h+='<p>按「確認」把草稿載入編輯器（還沒寫入手機，可用「復原一步」退回）。</p>';
+  showModal('12 頁整理草稿', h, async()=>{
+    snapshot(); model=data.model; addUids(model);
+    openFolderUid=null; render();
+    $('#status').textContent='已載入 12 頁整理草稿。請檢查後按「預覽變更」，確認分組摘要再套用。';
+  });
+};
+
+/* ---- App 清單（盤點 + CSV） ---- */
+$('#btnInventory').onclick=async()=>{
+  const r=await fetch('/api/inventory'); const inv=await r.json();
+  if(inv.error){ $('#status').textContent='讀取清單失敗：'+inv.error; return; }
+  const s=inv.summary;
+  let h=`<p>共 ${s.pages} 頁、${s.apps} 個 App（${s.icons} 個圖示）、${s.folders} 個資料夾、${s.duplicates} 個 App 有重複圖示。</p>`;
+  h+=`<table class="inv"><tr><th>頁</th><th>項目</th><th>App</th><th>資料夾</th><th>小工具</th></tr>${
+    inv.pages.map(p=>`<tr><td>第 ${p.page} 頁</td><td>${p.items}</td><td>${p.apps}</td><td>${p.folders}${p.folder_names.length?'（'+p.folder_names.map(esc).join('、')+'）':''}</td><td>${p.opaque}</td></tr>`).join('')}</table>`;
+  if(inv.duplicates.length) h+=`<p><b>重複圖示</b></p><ul>${inv.duplicates.map(d=>`<li>${esc(d.name)}：${d.places.map(esc).join('、')}</li>`).join('')}</ul>`;
+  if(inv.categories.length) h+=`<p><b>分類估計（依名稱與 bundle id）</b></p><ul>${inv.categories.map(c=>`<li>${esc(c.label)}：${c.apps} 個</li>`).join('')}</ul>`;
+  h+=`<p><button id="invCsv">下載完整清單 CSV</button></p><p><small>分類是估計值，整理草稿會依此分組，套用前請在預覽裡核對。</small></p>`;
+  showModal('App 清單', h, null);
+  $('#invCsv').onclick=()=>{
+    const csv='﻿名稱,bundle id,位置\n'+inv.rows.map(r=>[r.name,r.id,r.where]
+      .map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+    a.download='iphone-app-inventory.csv'; a.click(); URL.revokeObjectURL(a.href);
+  };
+};
+
+load();
+</script>
+</body>
+</html>

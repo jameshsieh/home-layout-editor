@@ -1,0 +1,19 @@
+#!/bin/bash
+# 主畫面編輯器 App 啟動器：啟動 server（若未啟動）並打開瀏覽器
+DIR="$HOME/Developer/home-layout-editor"
+URL="http://127.0.0.1:8765"
+healthy() { curl -s -o /dev/null --max-time 1 "$URL/api/health"; }
+if healthy; then
+  open "$URL"; exit 0
+fi
+if [ ! -x "$DIR/.venv/bin/python" ]; then
+  # 第一次使用：開終端機跑安裝流程
+  open -a Terminal "$DIR/run.command"; exit 0
+fi
+cd "$DIR" || exit 1
+nohup .venv/bin/python server.py >> server.log 2>&1 &
+for i in $(seq 1 40); do
+  healthy && break
+  sleep 0.5
+done
+open "$URL"

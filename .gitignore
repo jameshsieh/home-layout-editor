@@ -1,0 +1,9 @@
+.venv/
+backups/
+icons/
+server.log
+*.zip
+__pycache__/
+.DS_Store
+facegap-settings.json
+wallpaper-*.png
