@@ -60,7 +60,7 @@ def page_cells(items):
 
 PAGE_CELL_CAP = 20  # At most 20 cells per page (rows 1-5), so the
 # bottom row (row 6) stays empty and the wallpaper's bottom strip
-# (family photo band) shows on every page without any manual
+# (wallpaper bottom strip) shows on every page without any manual
 # dragging. iOS fills icons sequentially on write, so a 20-cell
 # page automatically leaves row 6 clear.
 
@@ -917,8 +917,8 @@ _CATEGORY_RULES = [
     ("travel", ["地圖", "maps", "導航", "交通", "旅遊", "travel", "航班",
                 "flight", "飯店", "hotel", "booking", "agoda", "airbnb",
                 "高鐵", "台鐵", "捷運", "公車", "計程車", "uber", "suica",
-                "ez way", "ezway", "volvo", "汽車", "加油", "klook", "airalo",
-                "saily", "trifa", "ana mileage", "全日空", "grab", "relux",
+                "ez way", "ezway", "汽車", "加油", "klook", "airalo",
+                "saily", "trifa", "航空", "airline", "mileage", "grab", "relux",
                 "visit japan", "レンタカー", "たびらい", "myair", "去趣",
                 "租車", "機票", "esim", "里程"],
      ["maps", "uber", "booking", "agoda", "airbnb", "suica", "klook",
@@ -929,13 +929,13 @@ _CATEGORY_RULES = [
      ["ubereats", "foodpanda", "starbucks"]),
     ("health", ["健康", "health", "血壓", "運動", "fitness", "步數",
                 "睡眠", "sleep", "醫療", "藥", "健保", "體重", "跑步",
-                "strava", "nike", "garmin", "heartwatch", "就醫", "榮總",
+                "strava", "nike", "garmin", "heartwatch", "就醫",
                 "醫院", "診所", "掛號", "心率"],
-     ["health", "fitness", "strava", "garmin", "heartwatch", "vghtpe"]),
-    ("life", ["台北通", "監理", "警政", "報案", "社區", "交管", "egov",
+     ["health", "fitness", "strava", "garmin", "heartwatch"]),
+    ("life", ["監理", "警政", "報案", "社區", "交管", "egov",
               "政府", "市政", "易喂", "寵物", "110", "戶政", "地政", "稅務",
               "健保快易通", "垃圾", "回收"],
-     ["taipeipass", "egov", "tmri"]),
+     ["egov", "tmri"]),
     ("weather", ["天氣", "weather", "氣象", "農曆", "日曆", "行事曆",
                  "calendar", "時鐘", "clock", "鬧鐘"],
      ["weather", "calendar", "clock"]),

@@ -1,11 +1,11 @@
 #!/bin/bash
 # 主畫面編輯器 App 一鍵簽署＋公證＋安裝
-# 用法：雙擊此檔。需要：Developer ID Application 憑證、notarytool keychain profile「chat-tasks-notarize」
+# 用法：雙擊此檔。需要：Developer ID Application 憑證、notarytool keychain profile（預設名稱 notary-profile，可用 NOTARY_PROFILE 環境變數覆寫）
 set -e
 cd "$(dirname "$0")"
 APP="主畫面編輯器.app"
 IDENTITY="$(security find-identity -v -p codesigning | grep 'Developer ID Application' | head -1 | sed 's/.*"\(.*\)".*/\1/')"
-PROFILE="${NOTARY_PROFILE:-chat-tasks-notarize}"  # notarytool keychain profile 名稱，可用環境變數覆寫
+PROFILE="${NOTARY_PROFILE:-notary-profile}"  # notarytool keychain profile 名稱，可用環境變數覆寫
 
 echo "=== 1/5 組裝 App ==="
 bash build-app.command
