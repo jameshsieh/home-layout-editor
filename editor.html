@@ -590,10 +590,9 @@ function applyPlan(){
     dockFolder.pages.flat().forEach(a=>{ if(a.id) placedIds.add(a.id); usedUids.add(a._uid); });
     dock.push(dockFolder); }
 
-  const page1=[...opaques, ...seq(['訊息','Gmail','行事曆','TickTick','Google Maps','LINEPay','記錄血壓','VOLVO',
-    '生財日記','新增日記','Muse','Claude','Obsidian','備忘錄','設定','App Store','1Password','照片'])];
+  const page1=[...opaques, ...seq(['訊息','Gmail','行事曆','Google Maps','備忘錄','設定','App Store','照片','時鐘','天氣'])];
 
-  const aiApps=seq(['Claude Duet','Gemini','Grok Bot']);
+  const aiApps=seq(['ChatGPT','Gemini','Claude']);
   const aiFolder=aiApps.length?{kind:'folder',name:'AI',_uid:uidSeq++,pages:chunks(aiApps,FOLDER_MAX)}:null;
   const musicA=takeFolder('娛樂/音樂'), musicB=takeFolder('音樂');
   let musicFolder=null;
@@ -601,16 +600,11 @@ function applyPlan(){
       .filter(a=>a.kind!=='folder');
     musicFolder={kind:'folder',name:'音樂娛樂',_uid:uidSeq++,pages:chunks(apps,FOLDER_MAX),
       raw:(musicA||musicB).raw}; }
-  const page2=[aiFolder, ...seq(['Developer','Data Jar','Tailscale']), takeFolder('Hosting'),
-    ...seq(['Backblaze']), take('Sandbox'), takeFolder('認證'),
-    ...seq(['幣安','Nexo','Moneybook']), takeFolder('財經'),
-    ...seq(['揮記','球道筆記','HamiBook','Readify AI','臺北市立圖']),
-    musicFolder, ...seq(['Chat','時鐘','Chrome','Safari']), takeFolder('Google')].filter(Boolean);
+  const page2=[aiFolder, takeFolder('財經'), musicFolder,
+    ...seq(['時鐘','Chrome','Safari']), takeFolder('Google')].filter(Boolean);
 
   const page3=[takeFolder('網路購物'),takeFolder('交通/旅遊'),takeFolder('外賣'),takeFolder('健康'),
-    takeFolder('天氣/農曆'),takeFolder('電信公司'),takeFolder('附加工具'),takeFolder('Apple'),
-    takeFolder('家电/書籍'),takeFolder('百度 QQ'),
-    ...seq(['Costco 好市多','Suica','EZ Way'])].filter(Boolean);
+    takeFolder('天氣/農曆'),takeFolder('電信公司'),takeFolder('附加工具'),takeFolder('Apple')].filter(Boolean);
 
   // Rarely used apps go to the user's "trash" folder in the Dock: a write
   // cannot move icons into the App Library (iOS puts omitted apps back).

@@ -867,26 +867,23 @@ _CATEGORY_RULES = [
                  "brave", "opera", "duckduckgo"],
      ["google.chrome", "microsoft.edgemobile", "mobilesafari", "firefox"]),
     ("finance", ["銀行", "bank", "支付", "pay", "錢包", "wallet", "證券",
-                 "股票", "基金", "幣安", "binance", "nexo", "crypto",
-                 "比特幣", "記帳", "moneybook", "生財", "發票", "悠遊付",
-                 "街口", "linepay", "line pay", "富邦", "國泰", "玉山",
-                 "中信", "台新", "永豐", "兆豐", "郵局", "保險", "外匯",
-                 "匯率", "理財", "投資", "券商", "期貨", "永豐金", "hsbc",
-                 "星展", "card+", "信用卡", "currenzy", "currency",
-                 "wowpass", "portfolio", "dream card", "匯豐"],
-     ["bank", "wallet", "binance", "nexo", "crypto", "pay", "finance",
+                 "股票", "基金", "crypto", "比特幣", "記帳", "發票",
+                 "悠遊付", "街口", "linepay", "line pay", "富邦", "國泰",
+                 "玉山", "中信", "台新", "永豐", "兆豐", "郵局", "保險",
+                 "外匯", "匯率", "理財", "投資", "券商", "期貨", "信用卡",
+                 "currency", "portfolio"],
+     ["bank", "wallet", "crypto", "pay", "finance",
       "stock", "securities"]),
-    ("golf", ["高爾夫", "golf", "揮記", "球道", "果嶺", "推桿"], ["golf"]),
-    ("game", ["遊戲", "game", "狙擊", "狩獵", "ibomber", "critical strike",
-              "mysteryhike", "shoot out", "find the cat", "賽車", "格鬥",
-              "射擊", "益智", "消消", "棋牌", "麻將"],
-     ["game", "ibomber", "findthecats", "mysteryhike", "criticalstrike"]),
+    ("golf", ["高爾夫", "golf", "果嶺", "推桿"], ["golf"]),
+    ("game", ["遊戲", "game", "賽車", "格鬥", "射擊", "益智", "消消",
+              "棋牌", "麻將"],
+     ["game"]),
     ("reading", ["書", "閱讀", "read", "圖書館", "kindle", "kobo",
                  "hamibook", "readmoo", "mooink", "新聞", "news", "雜誌",
                  "小說", "漫畫", "comic", "字典", "辭典", "辭典", "百科",
-                 "penana", "方格子", "vocus", "obsidian", "筆記", "備忘錄",
+                 "obsidian", "筆記", "備忘錄",
                  "notion", "evernote", "bear", "goodnotes", "notability",
-                 "阅读", "商周", "day one", "日記本", "小浣熊"],
+                 "阅读", "商周", "day one", "日記本"],
      ["kindle", "kobo", "readmoo", "hamibook", "obsidian", "notion",
       "evernote"]),
     ("music", ["音樂", "music", "spotify", "youtube", "netflix", "影音",
@@ -960,7 +957,7 @@ _CATEGORY_RULES = [
                "apple", "wallet錢包", "捷徑", "檔案", "files"],
      ["com.apple."]),
     ("daily", ["電話", "phone", "相機", "時鐘", "計算機", "calculator",
-               "新增日記", "日記", "diary"],
+               "日記", "diary"],
      ["mobilephone", "calculator"]),
     ("tools", ["工具", "掃描", "scan", "翻譯", "translate", "translator", "錄音",
                "voice", "計算", "量測", "手電筒", "qr", "條碼", "測速",
@@ -1054,14 +1051,12 @@ def inventory(model):
 
 # ---------- 12-page consolidation plan (v2.1) ----------
 
-_DAILY_SEQ = ["訊息", "Gmail", "行事曆", "TickTick", "Google Maps",
-              "LINEPay", "記錄血壓", "VOLVO", "生財日記", "新增日記",
-              "Muse", "Claude", "Obsidian", "備忘錄", "設定", "App Store",
-              "1Password", "照片"]
-_WORK_SEQ = ["Developer", "Data Jar", "Tailscale", "Backblaze", "Sandbox",
-             "幣安", "Nexo", "Moneybook", "揮記", "球道筆記", "HamiBook",
-             "Readify AI", "臺北市立圖", "Chat", "時鐘", "Chrome", "Safari"]
-_AI_SEQ = ["Claude Duet", "Gemini", "Grok Bot"]
+# Example ordering preferences for the consolidation draft. These are
+# generic examples only; apps not listed keep their relative order.
+_DAILY_SEQ = ["訊息", "Gmail", "行事曆", "Google Maps", "備忘錄",
+              "設定", "App Store", "照片", "時鐘", "天氣"]
+_WORK_SEQ = ["Chrome", "Safari", "時鐘"]
+_AI_SEQ = ["ChatGPT", "Gemini", "Claude"]
 _STOW_NAMES = ["Edge"]  # rarely used; exact "Google" app handled separately
 
 
